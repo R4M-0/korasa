@@ -12,9 +12,19 @@ import { ToolDock } from "@/components/editor/toolbar/tool-dock";
 import { ZoomControls } from "@/components/editor/toolbar/zoom-controls";
 import { useEditorShortcuts } from "@/components/editor/use-editor-shortcuts";
 import { Button } from "@/components/ui/button";
+import type { DockPosition } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 import { editor, flushSaves, useEditorStore } from "@/stores/editor-store";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useTourStore } from "@/stores/tour-store";
 import { useUiStore } from "@/stores/ui-store";
+
+/** Side docks start below the context toolbar, which can span a narrow canvas. */
+const DOCK_PLACEMENT: Record<DockPosition, string> = {
+  bottom: "inset-x-0 bottom-4 justify-center px-4",
+  left: "top-18 bottom-4 left-4 items-center",
+  right: "top-18 bottom-4 right-4 items-center",
+};
 
 function EditorSkeleton() {
   return (
@@ -34,6 +44,7 @@ export function ProjectEditor({ projectId, pageId }: { projectId: string; pageId
   const error = useEditorStore((s) => s.error);
   const loadedId = useEditorStore((s) => s.project?.id);
   const panels = useEditorStore((s) => s.panels);
+  const dock = useSettingsStore((s) => s.editor.dock);
   useEditorShortcuts();
 
   useEffect(() => {
@@ -88,11 +99,14 @@ export function ProjectEditor({ projectId, pageId }: { projectId: string; pageId
           <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-4">
             <ContextToolbar />
           </div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
-            <ToolDock />
+          <div className={cn("pointer-events-none absolute flex", DOCK_PLACEMENT[dock])}>
+            <ToolDock position={dock} />
           </div>
-          <div className="pointer-events-none absolute right-4 bottom-4 hidden xl:block">
-            <ZoomControls />
+          <div className={cn("pointer-events-none absolute inset-x-4 bottom-4 hidden @container xl:flex", dock === "right" ? "justify-start" : "justify-end")}>
+            {/* Large controls widen the bottom dock: step above it when the two would meet. */}
+            <div className={cn(dock === "bottom" && "roomy:@max-[67rem]:mb-14 roomy:@max-[39rem]:mb-26")}>
+              <ZoomControls />
+            </div>
           </div>
         </div>
         {panels.properties && <PropertiesPanel />}

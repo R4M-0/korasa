@@ -43,6 +43,7 @@ import {
   IconButton,
   INK_COLORS,
   keepFocus,
+  Swatch,
   ToolbarDivider,
   ToolbarSurface,
 } from "@/components/editor/toolbar/primitives";
@@ -52,10 +53,13 @@ import { isLinear } from "@/lib/editor/geometry";
 import { kbd } from "@/lib/editor/platform";
 import { ARROWHEADS, FONT_FAMILIES, type Arrowhead, type SceneObject, type StrokeStyle, type TextObject } from "@/lib/editor/scene";
 import { cn } from "@/lib/utils";
+import { PEN_WIDTHS } from "@/lib/settings";
 import { editor, useEditorStore, useSelectedObjects } from "@/stores/editor-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
 const STROKE_WIDTHS = [1, 2, 4, 8];
-const PEN_WIDTHS = [2, 3, 5, 8, 14];
+/** Inks a stylus user can reach without opening the palette. */
+const QUICK_INKS = ["#1f1d1a", "#2f4fb0", "#15803d", "#be123c", "#c2410c", "#7c3aed"];
 const FONT_SIZES = [12, 14, 16, 18, 22, 28, 36, 48, 64];
 
 const hasStyle = (o: SceneObject): o is SceneObject & { style: StrokeStyle } => "style" in o;
@@ -66,13 +70,13 @@ function restyle(patch: Partial<StrokeStyle>) {
   editor.setStyle(patch);
 }
 
-function StrokeWidthPicker({ value, onChange, widths = STROKE_WIDTHS, label = "Stroke width" }: { value: number; onChange: (w: number) => void; widths?: number[]; label?: string }) {
+function StrokeWidthPicker({ value, onChange, widths = STROKE_WIDTHS, label = "Stroke width" }: { value: number; onChange: (w: number) => void; widths?: readonly number[]; label?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={label}
         onMouseDown={keepFocus}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-foreground/80 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-foreground/80 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 roomy:h-10"
       >
         <span className="w-4 rounded-full bg-foreground/80" style={{ height: Math.min(Math.max(value / 1.5, 1), 8) }} />
         <span className="tabular-nums">{value}</span>
@@ -448,10 +452,35 @@ function MultiControls({ count, grouped }: { count: number; grouped: boolean }) 
   );
 }
 
+/** Stylus version of the pen options: every common choice is one tap away. */
+function QuickPen({ highlighter }: { highlighter: boolean }) {
+  const style = useEditorStore((s) => s.style);
+  const color = highlighter ? style.highlighterColor : style.penColor;
+  const setColor = (c: string) => editor.setStyle(highlighter ? { highlighterColor: c } : { penColor: c });
+  return (
+    <>
+      <div role="group" aria-label="Ink" className="flex items-center gap-1.5 px-1.5">
+        {(highlighter ? HIGHLIGHT_COLORS.slice(1) : QUICK_INKS).map((c) => (
+          <Swatch key={c} color={c} selected={c.toLowerCase() === color.toLowerCase()} onPick={() => setColor(c)} />
+        ))}
+      </div>
+      <ColorPicker label="More inks" value={color} colors={highlighter ? HIGHLIGHT_COLORS.slice(1) : INK_COLORS} onChange={setColor} />
+      <ToolbarDivider />
+      {PEN_WIDTHS.map((w) => (
+        <IconButton key={w} label={`${w}px`} active={style.penWidth === w} onClick={() => editor.setStyle({ penWidth: w })}>
+          <span className="rounded-full bg-current" style={{ width: w + 3, height: w + 3 }} />
+        </IconButton>
+      ))}
+    </>
+  );
+}
+
 function PenDefaults() {
   const tool = useEditorStore((s) => s.tool);
   const style = useEditorStore((s) => s.style);
+  const stylus = useSettingsStore((s) => s.device === "stylus");
   const highlighter = tool === "highlighter";
+  if (stylus) return <QuickPen highlighter={highlighter} />;
   return (
     <>
       <span className="px-2 text-xs text-muted-foreground">{highlighter ? "Highlighter" : "Pen"}</span>
@@ -492,7 +521,7 @@ export function ContextToolbar() {
     if (tool === "pen" || tool === "highlighter") body = <PenDefaults />;
     else if (["rect", "ellipse", "diamond", "arrow", "line"].includes(tool)) body = <ShapeDefaults />;
     else return null;
-    return <ToolbarSurface className="pointer-events-auto">{body}</ToolbarSurface>;
+    return <ToolbarSurface className="pointer-events-auto roomy:max-w-full roomy:overflow-x-auto roomy:[scrollbar-width:none]">{body}</ToolbarSurface>;
   }
 
   const allLocked = objs.every((o) => o.locked);

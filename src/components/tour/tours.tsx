@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { DevicePicker } from "@/components/settings/device-picker";
+import type { Settings } from "@/lib/settings";
 import type { TourId } from "@/stores/tour-store";
 
 export interface TourStep {
@@ -14,7 +16,50 @@ const Key = ({ children }: { children: ReactNode }) => (
   <kbd className="rounded border border-border bg-muted px-1.5 py-px font-sans text-[11px] text-foreground">{children}</kbd>
 );
 
-export function tourSteps(id: TourId, mod: string, actions: { revealSidebar: () => void }): TourStep[] {
+/** What the editor tour says about the page depends on what the user writes with. */
+function paperStep(mod: string, { device, stylus }: Pick<Settings, "device" | "stylus">): TourStep {
+  const target = '[data-tour="paper"]';
+  if (device === "mouse")
+    return {
+      target,
+      title: "This is your paper",
+      body: (
+        <>
+          Double-click anywhere on the page to start writing, or pick the <b>Text</b> tool. Select text to format it,
+          and paste screenshots straight in with <Key>{mod}V</Key>.
+        </>
+      ),
+    };
+  return {
+    target,
+    title: "This is your paper",
+    body: (
+      <>
+        {stylus.penReady ? "Your pen is ready: just write on the page." : "Pick the pen below and write on the page."}{" "}
+        {stylus.button === "erase" ? (
+          <>
+            Hold its <b>side button</b> or flip it over to erase.
+          </>
+        ) : (
+          <>Flip it over to erase.</>
+        )}{" "}
+        {stylus.fingers === "move" && (
+          <>
+            <b>One finger</b> moves the page, <b>two</b> zoom, and your resting hand is ignored.{" "}
+          </>
+        )}
+        To type instead, pick the <b>Text</b> tool.
+      </>
+    ),
+  };
+}
+
+export function tourSteps(
+  id: TourId,
+  mod: string,
+  settings: Pick<Settings, "device" | "stylus">,
+  actions: { revealSidebar: () => void },
+): TourStep[] {
   if (id === "welcome") {
     return [
       {
@@ -23,6 +68,15 @@ export function tourSteps(id: TourId, mod: string, actions: { revealSidebar: () 
           <>
             A notebook for your courses and projects — real A4 pages you can write on, sketch on and paste screenshots
             into. Here’s a one-minute look around.
+          </>
+        ),
+      },
+      {
+        title: "Mouse or stylus?",
+        body: (
+          <>
+            Tell Korasa what you write with and it tunes the canvas to match. You can switch any time in <b>Settings</b>.
+            <DevicePicker className="mt-4" />
           </>
         ),
       },
@@ -64,6 +118,17 @@ export function tourSteps(id: TourId, mod: string, actions: { revealSidebar: () 
         body: <>These shortcuts create your first project or course in one click.</>,
       },
       {
+        target: '[data-tour="settings"]',
+        onEnter: actions.revealSidebar,
+        title: "Make it yours",
+        body: (
+          <>
+            <b>Settings</b> has eight themes, accent colours, paper tints and toolbar positions, plus every mouse and
+            stylus option. Open it from here or with <Key>{mod},</Key>.
+          </>
+        ),
+      },
+      {
         title: "Everything stays on this computer",
         body: (
           <>
@@ -75,16 +140,7 @@ export function tourSteps(id: TourId, mod: string, actions: { revealSidebar: () 
     ];
   }
   return [
-    {
-      target: '[data-tour="paper"]',
-      title: "This is your paper",
-      body: (
-        <>
-          Double-click anywhere on the page to start writing, or pick the <b>Text</b> tool. Select text to format it,
-          and paste screenshots straight in with <Key>{mod}V</Key>.
-        </>
-      ),
-    },
+    paperStep(mod, settings),
     {
       target: '[data-tour="tools"]',
       title: "Tools",

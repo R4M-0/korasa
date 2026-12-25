@@ -33,6 +33,7 @@ export function IconButton({ label, shortcut, active, children, className, side 
           "inline-flex shrink-0 items-center justify-center rounded-md text-foreground/80 transition-colors outline-none",
           "hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-35",
           size === "md" ? "size-8 [&_svg]:size-[17px]" : "size-7 [&_svg]:size-4",
+          size === "md" ? "roomy:in-data-toolbar:size-10 roomy:in-data-toolbar:[&_svg]:size-5" : "roomy:in-data-toolbar:size-9",
           active && "bg-primary/12 text-primary hover:bg-primary/15 hover:text-primary",
           className,
         )}
@@ -60,6 +61,7 @@ export const ToolbarSurface = forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     <div
       ref={ref}
       data-ui
+      data-toolbar
       className={cn(
         "flex items-center gap-0.5 rounded-xl border bg-popover/95 p-1 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-10px_rgb(0_0_0/0.25)] backdrop-blur",
         className,
@@ -73,7 +75,7 @@ export const INK_COLORS = ["#1f1d1a", "#57534e", "#a8a29e", "#2f4fb0", "#0f766e"
 export const FILL_COLORS = ["transparent", "#ffffff", "#f5f5f4", "#dbe4ff", "#ccfbf1", "#dcfce7", "#fef3c7", "#ffedd5", "#fce7f3", "#ede9fe"];
 export const HIGHLIGHT_COLORS = ["transparent", "#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8", "#fed7aa", "#e9d5ff"];
 
-function Swatch({ color, selected, onPick }: { color: string; selected: boolean; onPick: () => void }) {
+export function Swatch({ color, selected, onPick }: { color: string; selected: boolean; onPick: () => void }) {
   const transparent = color === "transparent";
   return (
     <button
@@ -82,7 +84,7 @@ function Swatch({ color, selected, onPick }: { color: string; selected: boolean;
       onMouseDown={keepFocus}
       onClick={onPick}
       className={cn(
-        "relative size-6 rounded-md border border-black/10 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
+        "relative size-6 shrink-0 rounded-md border border-black/10 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring roomy:size-8",
         selected && "ring-2 ring-primary ring-offset-1 ring-offset-popover",
       )}
       style={{
@@ -131,7 +133,7 @@ export function ColorPicker({
             <PopoverTrigger
               aria-label={label}
               onMouseDown={keepFocus}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 roomy:in-data-toolbar:size-10"
             />
           }
         >

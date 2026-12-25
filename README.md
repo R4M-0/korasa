@@ -57,7 +57,7 @@ Rectangles, ellipses, diamonds, lines and arrows. Connect two shapes and the arr
 <td valign="top">
 
 ### 🖊️ Ink & highlighter
-Smooth freehand strokes with stylus pressure, a highlighter, and an eraser that removes whole strokes.
+Tell Korasa whether you use a mouse or a stylus. Mouse lines are steadied; stylus mode adds pressure, palm rejection, pen buttons, finger panning and larger controls.
 
 </td>
 <td valign="top">
@@ -89,7 +89,10 @@ Courses, nested folders and projects, with drag-and-drop, favourites, recents an
 <td valign="top">
 
 ### 💾 Never lose work
-Autosaves as you type, recovers unsaved edits after a crash, and full undo/redo. Light and dark themes.
+Autosaves as you type, recovers unsaved edits after a crash, and full undo/redo.
+
+### 🎨 Make it yours
+Eight themes in light and dark, accent colours, paper tints, toolbar position and default paper, font and pen.
 
 </td>
 </tr>
@@ -138,6 +141,7 @@ The first launch opens an empty workspace with a short, skippable tour. Replay i
 | Rectangle / Ellipse / Diamond | <kbd>R</kbd> / <kbd>O</kbd> / <kbd>D</kbd> | | Zoom | <kbd>Ctrl</kbd> + scroll |
 | Arrow / Line | <kbd>A</kbd> / <kbd>L</kbd> | | Fit all pages / page | <kbd>Shift</kbd> <kbd>1</kbd> / <kbd>Shift</kbd> <kbd>2</kbd> |
 | Insert image | <kbd>I</kbd> | | Command menu | <kbd>Ctrl</kbd> <kbd>K</kbd> |
+| Straight stroke | Hold <kbd>Shift</kbd> while drawing | | Settings | <kbd>Ctrl</kbd> <kbd>,</kbd> |
 
 Press <kbd>?</kbd> in the editor for the full list. On macOS, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
 

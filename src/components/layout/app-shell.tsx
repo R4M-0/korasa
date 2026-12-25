@@ -5,6 +5,7 @@ import { CommandPalette } from "@/components/command/command-palette";
 import { ImportProject } from "@/components/layout/import-project";
 import { Sidebar, SidebarFallback } from "@/components/layout/sidebar";
 import { EntityDialogs } from "@/components/projects/entity-dialogs";
+import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { TourHost } from "@/components/tour/tour";
 import { useTourStore } from "@/stores/tour-store";
 import { useGlobalShortcuts } from "@/hooks/use-global-shortcuts";
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Suspense>{children}</Suspense>
       </main>
       <EntityDialogs />
+      <SettingsDialog />
       <CommandPalette />
       <ImportProject />
       <TourHost />

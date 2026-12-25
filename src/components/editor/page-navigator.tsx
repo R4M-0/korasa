@@ -192,7 +192,7 @@ const PageCard = memo(function PageCard({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="Page options"
-            className="rounded p-0.5 text-muted-foreground opacity-0 outline-none group-hover:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100"
+            className="rounded p-0.5 text-muted-foreground opacity-0 outline-none group-hover:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 roomy:opacity-100"
           >
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>

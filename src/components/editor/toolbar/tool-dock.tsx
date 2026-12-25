@@ -19,6 +19,8 @@ import {
 import { IconButton, ToolbarDivider, ToolbarSurface } from "@/components/editor/toolbar/primitives";
 import { insertImages, pickImages } from "@/lib/editor/images";
 import type { Tool } from "@/lib/editor/objects";
+import type { DockPosition } from "@/lib/settings";
+import { cn } from "@/lib/utils";
 import { editor, useEditorStore } from "@/stores/editor-store";
 
 const GROUPS: { tool: Tool; label: string; key: string; icon: React.ReactNode }[][] = [
@@ -41,26 +43,40 @@ const GROUPS: { tool: Tool; label: string; key: string; icon: React.ReactNode }[
   ],
 ];
 
-export function ToolDock() {
+/** Tooltips open away from the edge the dock sits on. */
+const TOOLTIP_SIDE = { bottom: "top", left: "right", right: "left" } as const;
+
+export function ToolDock({ position = "bottom" }: { position?: DockPosition }) {
+  const vertical = position !== "bottom";
+  const side = TOOLTIP_SIDE[position];
   const tool = useEditorStore((s) => s.tool);
   const locked = useEditorStore((s) => s.toolLocked);
   return (
-    <ToolbarSurface role="toolbar" aria-label="Tools" data-tour="tools" className="pointer-events-auto">
+    <ToolbarSurface
+      role="toolbar"
+      aria-label="Tools"
+      aria-orientation={vertical ? "vertical" : "horizontal"}
+      data-tour="tools"
+      className={cn(
+        "pointer-events-auto",
+        vertical ? "max-h-full flex-col overflow-y-auto [scrollbar-width:none]" : "roomy:max-w-full roomy:flex-wrap roomy:justify-center",
+      )}
+    >
       {GROUPS.map((group, i) => (
-        <div key={i} className="flex items-center gap-0.5">
-          {i > 0 && <ToolbarDivider />}
+        <div key={i} className={cn("flex items-center gap-0.5", vertical && "flex-col")}>
+          {i > 0 && <ToolbarDivider vertical={vertical} />}
           {group.map((t) => (
-            <IconButton key={t.tool} label={t.label} shortcut={t.key} active={tool === t.tool} side="top" onClick={() => editor.setTool(t.tool)}>
+            <IconButton key={t.tool} label={t.label} shortcut={t.key} active={tool === t.tool} side={side} onClick={() => editor.setTool(t.tool)}>
               {t.icon}
             </IconButton>
           ))}
         </div>
       ))}
-      <ToolbarDivider />
+      <ToolbarDivider vertical={vertical} />
       <IconButton
         label="Insert image"
         shortcut="I"
-        side="top"
+        side={side}
         onClick={() => {
           const pageId = useEditorStore.getState().activePageId;
           if (pageId) pickImages((files) => void insertImages(files, pageId));
@@ -70,7 +86,7 @@ export function ToolDock() {
       </IconButton>
       <IconButton
         label={locked ? "Keep tool active: on" : "Keep tool active after drawing"}
-        side="top"
+        side={side}
         active={locked}
         onClick={() => editor.toggleToolLock()}
       >

@@ -40,6 +40,7 @@ import {
   type Scene,
   type SceneObject,
 } from "@/lib/editor/scene";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { CollectionDTO, PageDTO, PageSummaryDTO, ProjectDTO, ProjectViewMode } from "@/types";
 
@@ -151,6 +152,36 @@ const initialState: EditorState = {
 export const useEditorStore = create<EditorState>()(() => initialState);
 const get = useEditorStore.getState;
 const set = useEditorStore.setState;
+
+// --------------------------------------------------------- preferences
+
+/** Styles the user set as their defaults for new objects. */
+function preferredStyle(): Partial<StyleDefaults> {
+  const { font, fontSize, penColor, penWidth } = useSettingsStore.getState().editor;
+  return { fontFamily: font, fontSize, penColor, penWidth };
+}
+
+/** Tool state for a freshly opened project. */
+function preferredTool(): Pick<EditorState, "tool" | "toolLocked"> {
+  const s = useSettingsStore.getState();
+  return { tool: s.device === "stylus" && s.stylus.penReady ? "pen" : "select", toolLocked: s.editor.keepTool };
+}
+
+// Changing a default in Settings also applies to the open editor.
+if (typeof window !== "undefined") {
+  useSettingsStore.subscribe(({ editor: next }, { editor: prev }) => {
+    if (next === prev) return;
+    const patch: Partial<StyleDefaults> = {};
+    if (next.font !== prev.font) patch.fontFamily = next.font;
+    if (next.fontSize !== prev.fontSize) patch.fontSize = next.fontSize;
+    if (next.penColor !== prev.penColor) patch.penColor = next.penColor;
+    if (next.penWidth !== prev.penWidth) patch.penWidth = next.penWidth;
+    set((s) => ({
+      style: { ...s.style, ...patch },
+      toolLocked: next.keepTool !== prev.keepTool ? next.keepTool : s.toolLocked,
+    }));
+  });
+}
 
 // ------------------------------------------------------------ utilities
 
@@ -484,8 +515,10 @@ export const editor = {
     editStart = null;
     set({
       ...initialState,
+      ...preferredTool(),
       status: "loading",
-      style: s.style,
+      // Later projects keep whatever was last used this session.
+      style: s.status === "idle" ? { ...s.style, ...preferredStyle() } : s.style,
       panels: s.panels,
       viewportSize: s.viewportSize,
     });

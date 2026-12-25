@@ -23,6 +23,7 @@ import {
   Printer,
   Redo2,
   Rows3,
+  Settings,
   Square,
   Star,
   Trash2,
@@ -301,6 +302,9 @@ export function TopBar() {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => useTourStore.getState().start("editor")}>
               <Compass /> Editor tour
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => useUiStore.getState().openSettings()}>
+              <Settings /> Settings <DropdownMenuShortcut>{kbd("Mod+,")}</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

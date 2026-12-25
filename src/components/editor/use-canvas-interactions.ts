@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   absolutePoints,
   boxesIntersect,
@@ -27,9 +28,12 @@ import {
   normalizeAngle,
 } from "@/lib/editor/objects";
 import type { DrawObject, LinearObject, SceneObject } from "@/lib/editor/scene";
+import { eraserRadius, pullString, samplePressure, smoothingLength, straightSamples, type InkSample } from "@/lib/editor/ink";
 import { insertImages, isSupportedImage } from "@/lib/editor/images";
 import { editor, getLayout, useEditorStore } from "@/stores/editor-store";
+import { useSettingsStore } from "@/stores/settings-store";
 import type { HandleKind } from "@/components/editor/selection-overlay";
+import { createTouchNavigator } from "@/components/editor/touch-navigator";
 
 type Gesture =
   | { kind: "pan"; sx: number; sy: number; panX: number; panY: number }
@@ -49,14 +53,29 @@ type Gesture =
   | { kind: "endpoint"; pageId: string; which: "start" | "end"; original: LinearObject }
   | { kind: "shape"; pageId: string; id: string; start: Point; type: "rect" | "ellipse" | "diamond" }
   | { kind: "linear"; pageId: string; id: string; start: Point }
-  | { kind: "draw"; pageId: string; id: string; samples: [number, number, number][]; highlighter: boolean }
+  | {
+      kind: "draw";
+      pageId: string;
+      id: string;
+      samples: InkSample[];
+      highlighter: boolean;
+      /** Where the pointer really is; smoothed ink trails behind it. */
+      tip: InkSample;
+      /** Sample a straight (Shift) segment starts from. */
+      anchor: number | null;
+    }
   | { kind: "erase"; pageId: string; hits: Set<string> }
   | { kind: "page"; pageId: string; start: Point; origin: Point };
 
 const MIN_SIZE = 8;
 const DRAG_THRESHOLD = 3;
+/** Pen tips wobble on contact, so a tap needs more slack than a click. */
+const PEN_DRAG_THRESHOLD = 6;
+/** Touches this soon after the pen was near the screen are the resting hand. */
+const PALM_WINDOW_MS = 500;
 
 const state = () => useEditorStore.getState();
+const settings = () => useSettingsStore.getState();
 
 function snapAngle(from: Point, to: Point): Point {
   const dx = to.x - from.x;
@@ -81,6 +100,12 @@ function findBindable(pageId: string, p: Point, excludeId: string | null): strin
   return null;
 }
 
+/** Redraw the stroke in progress from its samples. */
+function commitInk(g: Extract<Gesture, { kind: "draw" }>) {
+  const next = { ...createDraw(g.samples, state().style, g.highlighter), id: g.id };
+  editor.mutate(g.pageId, (objs) => objs.map((o) => (o.id === g.id ? next : o)), { changed: new Set() });
+}
+
 /**
  * Pointer/wheel/drop handling for the canvas. All geometry is converted to
  * page coordinates before touching the scene.
@@ -89,6 +114,12 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
   const gestureRef = useRef<Gesture | null>(null);
   /** Aborts the window listeners of the active gesture. */
   const listenersRef = useRef<AbortController | null>(null);
+  /** The pointer driving the active gesture; others (a resting palm) are ignored. */
+  const pointerRef = useRef<{ id: number; type: string } | null>(null);
+  /** Last press on the canvas, to tell what a context-menu event came from. */
+  const pressRef = useRef<{ type: string; barrel: boolean }>({ type: "mouse", barrel: false });
+  const lastPenRef = useRef(-Infinity);
+  const [touch] = useState(createTouchNavigator);
   const [spaceDown, setSpaceDown] = useState(false);
   const [panning, setPanning] = useState(false);
   const spaceRef = useRef(false);
@@ -127,7 +158,7 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
   const onMove = useCallback(
     (e: PointerEvent) => {
       const g = gestureRef.current;
-      if (!g) return;
+      if (!g || e.pointerId !== pointerRef.current?.id) return;
       const s = state();
       switch (g.kind) {
         case "pan": {
@@ -140,7 +171,8 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
           return;
         }
         case "move": {
-          if (!g.moved && Math.hypot(e.clientX - g.client.x, e.clientY - g.client.y) < DRAG_THRESHOLD) return;
+          const slack = e.pointerType === "pen" && settings().device === "stylus" ? PEN_DRAG_THRESHOLD : DRAG_THRESHOLD;
+          if (!g.moved && Math.hypot(e.clientX - g.client.x, e.clientY - g.client.y) < slack) return;
           if (!g.moved) {
             g.moved = true;
             editor.beginGesture(g.pageId);
@@ -270,18 +302,33 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
           return;
         }
         case "draw": {
+          const cfg = settings();
+          if (e.shiftKey) {
+            // Shift rules a straight line from where it was pressed.
+            const p = toPage(g.pageId, e.clientX, e.clientY);
+            g.anchor ??= g.samples.length - 1;
+            g.samples.length = g.anchor + 1;
+            g.samples.push(...straightSamples(g.samples[g.anchor], p));
+            g.tip = [p.x, p.y, samplePressure(e, cfg)];
+            commitInk(g);
+            return;
+          }
+          g.anchor = null;
+          const string = smoothingLength(e.pointerType, cfg) / s.viewport.zoom;
           const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
           for (const ev of events.length ? events : [e]) {
             const p = toPage(g.pageId, ev.clientX, ev.clientY);
-            g.samples.push([p.x, p.y, ev.pointerType === "pen" ? ev.pressure || 0.5 : 0.5]);
+            g.tip = [p.x, p.y, samplePressure(ev, cfg)];
+            const [x, y] = g.samples[g.samples.length - 1];
+            const q = pullString({ x, y }, p, string);
+            if (q) g.samples.push([q.x, q.y, g.tip[2]]);
           }
-          const next = { ...createDraw(g.samples, s.style, g.highlighter), id: g.id };
-          editor.mutate(g.pageId, (objs) => objs.map((o) => (o.id === g.id ? next : o)), { changed: new Set() });
+          commitInk(g);
           return;
         }
         case "erase": {
           const p = toPage(g.pageId, e.clientX, e.clientY);
-          const tol = 6 / s.viewport.zoom;
+          const tol = eraserRadius(settings()) / s.viewport.zoom;
           let added = false;
           for (const o of objectsOf(g.pageId)) {
             if (!g.hits.has(o.id) && !o.locked && hitTest(o, p, tol)) {
@@ -301,7 +348,9 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
 
   const onUp = useCallback(
     (e: PointerEvent) => {
+      if (e.pointerId !== pointerRef.current?.id) return;
       const g = gestureRef.current;
+      pointerRef.current = null;
       gestureRef.current = null;
       listenersRef.current?.abort();
       listenersRef.current = null;
@@ -366,9 +415,16 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
           if (!s.toolLocked) useEditorStore.setState({ tool: "select" });
           return;
         }
-        case "draw":
+        case "draw": {
+          // Let smoothed ink catch up, so strokes end exactly where the pointer did.
+          const last = g.samples[g.samples.length - 1];
+          if (last[0] !== g.tip[0] || last[1] !== g.tip[1]) {
+            g.samples.push(g.tip);
+            commitInk(g);
+          }
           editor.endGesture();
           return;
+        }
         case "erase": {
           editor.setErasing([]);
           if (g.hits.size) editor.mutate(g.pageId, (objs) => objs.filter((o) => !g.hits.has(o.id)), { history: true });
@@ -379,9 +435,23 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
     [],
   );
 
+  /** Drop the active gesture as if it never happened (a palm that landed before the pen). */
+  const abandonGesture = useCallback(() => {
+    pointerRef.current = null;
+    gestureRef.current = null;
+    listenersRef.current?.abort();
+    listenersRef.current = null;
+    setPanning(false);
+    editor.setMarquee(null);
+    editor.setBindTarget(null);
+    editor.setErasing([]);
+    editor.cancelGesture();
+  }, []);
+
   const startGesture = useCallback(
     (g: Gesture, e: React.PointerEvent) => {
       gestureRef.current = g;
+      pointerRef.current = { id: e.pointerId, type: e.pointerType };
       if (g.kind === "pan") setPanning(true);
       listenersRef.current?.abort();
       const ac = new AbortController();
@@ -403,13 +473,42 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
       const s = state();
       const { viewport } = s;
 
-      if (e.button === 1 || (e.button === 0 && (spaceRef.current || s.tool === "hand"))) {
+      let { button } = e;
+      let tool = s.tool;
+      /** The pen's own eraser or side button is standing in for a tool. */
+      let penOverride = false;
+      const cfg = settings();
+      if (cfg.device === "stylus") {
+        if (e.pointerType === "touch") {
+          if (target.closest("[data-editing]")) return;
+          const palm = pointerRef.current?.type === "pen" || e.timeStamp - lastPenRef.current < PALM_WINDOW_MS;
+          if (palm) return;
+          if (cfg.stylus.fingers === "move") {
+            touch.down(e, containerRef.current!.getBoundingClientRect());
+            return;
+          }
+        } else if (e.pointerType === "pen") {
+          touch.stop();
+          if (pointerRef.current?.type === "touch") abandonGesture();
+          const flipped = e.button === 5 || (e.buttons & 32) !== 0;
+          const barrel = e.button === 2 || (e.buttons & 2) !== 0;
+          if (flipped || (barrel && cfg.stylus.button !== "menu")) {
+            penOverride = true;
+            button = 0;
+            tool = flipped || cfg.stylus.button === "erase" ? "eraser" : "hand";
+          }
+        }
+      } else if (e.pointerType === "pen" && !cfg.deviceChosen) {
+        offerStylus();
+      }
+
+      if (button === 1 || (button === 0 && (spaceRef.current || tool === "hand"))) {
         startGesture({ kind: "pan", sx: e.clientX, sy: e.clientY, panX: viewport.panX, panY: viewport.panY }, e);
         return;
       }
-      if (e.button !== 0) {
+      if (button !== 0) {
         // Right-click selects the object under the pointer for the context menu.
-        if (e.button === 2) {
+        if (button === 2) {
           const objEl = target.closest<HTMLElement>("[data-object-id]");
           const pageEl = target.closest<HTMLElement>("[data-page-id]");
           if (objEl && pageEl) {
@@ -422,7 +521,7 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
       if (target.closest("[data-editing]")) return;
 
       // Page title strip: activate, or drag the page in free mode.
-      const titleEl = target.closest<HTMLElement>("[data-page-title]");
+      const titleEl = penOverride ? null : target.closest<HTMLElement>("[data-page-title]");
       if (titleEl) {
         const pageId = titleEl.dataset.pageTitle!;
         editor.goToPage(pageId);
@@ -433,7 +532,7 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
         return;
       }
 
-      const handleEl = target.closest<HTMLElement>("[data-handle]");
+      const handleEl = penOverride ? null : target.closest<HTMLElement>("[data-handle]");
       if (handleEl) {
         const pageId = handleEl.dataset.pageId!;
         const handle = handleEl.dataset.handle as HandleKind;
@@ -458,7 +557,7 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
 
       if (!pageId) {
         // Empty desk: click clears, drag pans.
-        if (s.tool === "select" && !e.shiftKey) editor.clearSelection();
+        if (tool === "select" && !e.shiftKey) editor.clearSelection();
         startGesture({ kind: "pan", sx: e.clientX, sy: e.clientY, panX: viewport.panX, panY: viewport.panY }, e);
         return;
       }
@@ -468,7 +567,7 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
       const hitId = objEl && objEl.closest(`[data-page-id="${CSS.escape(pageId)}"]`) ? objEl.dataset.objectId! : null;
       const hitObj = hitId ? objectsOf(pageId).find((o) => o.id === hitId) : undefined;
 
-      switch (s.tool) {
+      switch (tool) {
         case "select": {
           if (hitObj) {
             const wasSelected = s.selection.pageId === pageId && s.selection.ids.includes(hitObj.id);
@@ -504,17 +603,17 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
         case "ellipse":
         case "diamond": {
           editor.beginGesture(pageId);
-          const shape = createShape(s.tool, { x: p.x, y: p.y, w: 0, h: 0 }, s.style);
+          const shape = createShape(tool, { x: p.x, y: p.y, w: 0, h: 0 }, s.style);
           editor.mutate(pageId, (objs) => [...objs, shape]);
           editor.select(pageId, [shape.id]);
-          startGesture({ kind: "shape", pageId, id: shape.id, start: p, type: s.tool }, e);
+          startGesture({ kind: "shape", pageId, id: shape.id, start: p, type: tool }, e);
           return;
         }
         case "arrow":
         case "line": {
           editor.beginGesture(pageId);
           const startTarget = findBindable(pageId, p, null);
-          const lin = { ...createLinear(s.tool, p, p, s.style), startBinding: startTarget ? { objectId: startTarget } : null };
+          const lin = { ...createLinear(tool, p, p, s.style), startBinding: startTarget ? { objectId: startTarget } : null };
           editor.mutate(pageId, (objs) => [...objs, lin]);
           editor.select(pageId, [lin.id]);
           startGesture({ kind: "linear", pageId, id: lin.id, start: p }, e);
@@ -524,15 +623,17 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
         case "highlighter": {
           editor.beginGesture(pageId);
           editor.select(pageId, []);
-          const samples: [number, number, number][] = [[p.x, p.y, e.pointerType === "pen" ? e.pressure || 0.5 : 0.5]];
-          const d: DrawObject = createDraw(samples, s.style, s.tool === "highlighter");
+          const tip: InkSample = [p.x, p.y, samplePressure(e, cfg)];
+          const samples = [tip];
+          const highlighter = tool === "highlighter";
+          const d: DrawObject = createDraw(samples, s.style, highlighter);
           editor.mutate(pageId, (objs) => [...objs, d]);
-          startGesture({ kind: "draw", pageId, id: d.id, samples, highlighter: s.tool === "highlighter" }, e);
+          startGesture({ kind: "draw", pageId, id: d.id, samples, highlighter, tip, anchor: null }, e);
           return;
         }
         case "eraser": {
           const hits = new Set<string>();
-          const tol = 6 / viewport.zoom;
+          const tol = eraserRadius(cfg) / viewport.zoom;
           for (const o of objectsOf(pageId)) if (!o.locked && hitTest(o, p, tol)) hits.add(o.id);
           editor.setErasing([...hits]);
           startGesture({ kind: "erase", pageId, hits }, e);
@@ -540,8 +641,45 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
         }
       }
     },
-    [pageAt, startGesture, toPage, toWorld],
+    [abandonGesture, containerRef, pageAt, startGesture, toPage, toWorld, touch],
   );
+
+  // ----------------------------------------------------- stylus: hand & menus
+
+  // Track the pen even while it only hovers, so the hand that comes with it
+  // can be told apart from a deliberate touch.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType === "pen") lastPenRef.current = e.timeStamp;
+      if (e.type === "pointerdown") {
+        pressRef.current = { type: e.pointerType, barrel: e.button === 2 || (e.buttons & 2) !== 0 };
+      }
+    };
+    const events = ["pointerdown", "pointermove", "pointerup"] as const;
+    for (const type of events) el.addEventListener(type, onPointer, { capture: true, passive: true });
+    return () => {
+      for (const type of events) el.removeEventListener(type, onPointer, { capture: true });
+      touch.stop();
+    };
+  }, [containerRef, touch]);
+
+  /** Keep a resting palm, a long pen press or the erase button from opening the menu. */
+  const onContextMenu = useCallback((e: React.MouseEvent & { preventBaseUIHandler: () => void }) => {
+    const { device, stylus } = settings();
+    if (device !== "stylus") return;
+    const { type, barrel } = pressRef.current;
+    const inking = ["pen", "highlighter", "eraser"].includes(state().tool);
+    if (type === "touch" || (type === "pen" && (barrel ? stylus.button !== "menu" : inking))) {
+      e.preventDefault();
+      e.preventBaseUIHandler();
+    }
+  }, []);
+  /** The menu's own long-press timer would fire under a resting palm. */
+  const onTouchStart = useCallback((e: React.TouchEvent & { preventBaseUIHandler: () => void }) => {
+    if (settings().device === "stylus") e.preventBaseUIHandler();
+  }, []);
 
   const onDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -549,6 +687,8 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
       if (target.closest("[data-ui]") || target.closest("[data-editing]")) return;
       const s = state();
       if (s.tool !== "select") return;
+      const { device, stylus } = settings();
+      if (device === "stylus" && stylus.fingers === "move" && pressRef.current.type === "touch") return;
       const pageId = pageAt(e.clientX, e.clientY);
       if (!pageId) return;
       const objEl = target.closest<HTMLElement>("[data-object-id]");
@@ -581,6 +721,8 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
       if (e.ctrlKey || e.metaKey) {
         const scale = Math.abs(e.deltaY) < 40 ? 0.012 : 0.0022;
         editor.zoomBy(Math.exp(-e.deltaY * scale), { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      } else if (wheelZooms() && !e.shiftKey) {
+        editor.zoomBy(Math.exp(-e.deltaY * 0.0022), { x: e.clientX - rect.left, y: e.clientY - rect.top });
       } else {
         const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
         const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
@@ -648,7 +790,23 @@ export function useCanvasInteractions(containerRef: React.RefObject<HTMLDivEleme
     [pageAt, toPage],
   );
 
-  return { onPointerDown, onDoubleClick, onDragOver, onDrop, spaceDown, panning, toWorld, toPage };
+  return { onPointerDown, onDoubleClick, onContextMenu, onTouchStart, onDragOver, onDrop, spaceDown, panning, toWorld, toPage };
+}
+
+/** First pen contact by someone who never chose a device: offer the stylus setup, once. */
+function offerStylus() {
+  settings().dismissDeviceHint();
+  toast("Writing with a stylus?", {
+    description: "Stylus mode ignores your palm, adds pen buttons and enlarges the controls.",
+    duration: 12_000,
+    action: { label: "Turn on", onClick: () => settings().setDevice("stylus") },
+  });
+}
+
+/** "Wheel zooms" is a mouse option; the stylus profile always scrolls. */
+function wheelZooms() {
+  const { device, mouse } = settings();
+  return device === "mouse" && mouse.wheel === "zoom";
 }
 
 // ------------------------------------------------------------------ resize

@@ -9,6 +9,7 @@ import { useDialogs } from "@/hooks/use-dialogs";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useModKey } from "@/hooks/use-mod-key";
 import { cn } from "@/lib/utils";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useTourStore } from "@/stores/tour-store";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -77,6 +78,8 @@ export function TourHost() {
   const go = useTourStore((s) => s.go);
   const end = useTourStore((s) => s.end);
   const mod = useModKey();
+  const device = useSettingsStore((s) => s.device);
+  const stylus = useSettingsStore((s) => s.stylus);
   const openDialog = useDialogs((s) => s.open);
   const titleId = useId();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -84,7 +87,7 @@ export function TourHost() {
   const [cardH, setCardH] = useState(220);
 
   const steps = active
-    ? tourSteps(active, mod, { revealSidebar: () => useUiStore.getState().setSidebarCollapsed(false) })
+    ? tourSteps(active, mod, { device, stylus }, { revealSidebar: () => useUiStore.getState().setSidebarCollapsed(false) })
     : [];
   const step = steps[stepIndex];
   const rect = useTargetRect(step?.target, `${active}:${stepIndex}`);
@@ -111,6 +114,9 @@ export function TourHost() {
         e.preventDefault();
         e.stopPropagation();
         end({ skipped: true });
+      } else if ((e.target as HTMLElement | null)?.closest?.('[role="radiogroup"]')) {
+        // Arrow keys belong to a choice inside the card while it has focus.
+        return;
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         e.stopPropagation();

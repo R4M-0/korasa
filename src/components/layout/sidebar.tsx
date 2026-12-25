@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   Plus,
   Search,
+  Settings,
   Star,
   Trash2,
 } from "lucide-react";
@@ -68,6 +69,7 @@ export function SidebarFallback() {
 
 function SidebarFull() {
   const toggle = useUiStore((s) => s.toggleSidebar);
+  const openSettings = useUiStore((s) => s.openSettings);
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
   const mod = useModKey();
 
@@ -132,6 +134,25 @@ function SidebarFull() {
       <div className="flex items-center justify-between border-t border-sidebar-border px-2.5 py-2">
         <NavLink href="/trash" icon={<Trash2 />} label="Trash" className="flex-1" />
         <ThemeSwitch />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                data-tour="settings"
+                onClick={() => openSettings()}
+                aria-label="Settings"
+                className="ml-1 text-muted-foreground"
+              />
+            }
+          >
+            <Settings />
+          </TooltipTrigger>
+          <TooltipContent side="top">
+            Settings <kbd className="ml-1 opacity-70">{mod},</kbd>
+          </TooltipContent>
+        </Tooltip>
       </div>
     </aside>
   );
@@ -193,6 +214,9 @@ function WorkspaceSwitcher() {
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => useTourStore.getState().start("welcome")}>
             <Compass /> Take the tour
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => useUiStore.getState().openSettings()}>
+            <Settings /> Settings
           </DropdownMenuItem>
           <DropdownMenuItem disabled>
             <Plus /> New workspace
@@ -386,6 +410,9 @@ function SidebarRail() {
       <RailLink href="/projects" label="Projects" icon={<NotebookTabs />} />
       <div className="flex-1" />
       <RailLink href="/trash" label="Trash" icon={<Trash2 />} />
+      <RailButton label={`Settings (${mod},)`} onClick={() => useUiStore.getState().openSettings()}>
+        <Settings />
+      </RailButton>
       <RailButton label="Expand sidebar" onClick={toggle}>
         <PanelLeftOpen />
       </RailButton>

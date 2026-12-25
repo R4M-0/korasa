@@ -6,17 +6,25 @@ import { PageView } from "@/components/editor/page-view";
 import { CanvasContextMenu } from "@/components/editor/canvas-context-menu";
 import { useCanvasInteractions } from "@/components/editor/use-canvas-interactions";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { eraserRadius } from "@/lib/editor/ink";
 import { cn } from "@/lib/utils";
 import { editor, getLayout, useEditorStore } from "@/stores/editor-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
-const ERASER_CURSOR =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='8' fill='white' fill-opacity='.6' stroke='%23333' stroke-width='1.5'/%3E%3C/svg%3E\") 12 12, crosshair";
+/** A ring as wide as the eraser's reach. */
+function eraserCursor(radius: number) {
+  const r = Math.max(radius, 8);
+  const c = r + 4;
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${c * 2}' height='${c * 2}'%3E%3Ccircle cx='${c}' cy='${c}' r='${r}' fill='white' fill-opacity='.6' stroke='%23333' stroke-width='1.5'/%3E%3C/svg%3E") ${c} ${c}, crosshair`;
+}
 const PEN_CURSOR =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='2.5' fill='%231f1d1a' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E\") 10 10, crosshair";
 
 export function Canvas({ children }: { children?: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { onPointerDown, onDoubleClick, onDragOver, onDrop, spaceDown, panning } = useCanvasInteractions(containerRef);
+  const { onPointerDown, onDoubleClick, onContextMenu, onTouchStart, onDragOver, onDrop, spaceDown, panning } =
+    useCanvasInteractions(containerRef);
+  const eraser = useSettingsStore(eraserRadius);
 
   const viewport = useEditorStore((s) => s.viewport);
   const viewportSize = useEditorStore((s) => s.viewportSize);
@@ -49,7 +57,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   useLayoutEffect(() => {
     if (!ready || !projectId || framedFor.current === projectId || !activePageId) return;
     framedFor.current = projectId;
-    editor.zoomToPage(activePageId, "width");
+    editor.zoomToPage(activePageId, useSettingsStore.getState().editor.openZoom);
   }, [ready, projectId, activePageId]);
 
   // Keep the "active" page in sync with what's in view while scrolling.
@@ -91,7 +99,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       : tool === "text"
         ? "text"
         : tool === "eraser"
-          ? ERASER_CURSOR
+          ? eraserCursor(eraser)
           : tool === "pen" || tool === "highlighter"
             ? PEN_CURSOR
             : tool === "select"
@@ -108,6 +116,8 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
         style={{ cursor }}
         onPointerDown={onPointerDown}
         onDoubleClick={onDoubleClick}
+        onContextMenu={onContextMenu}
+        onTouchStart={onTouchStart}
         onDragOver={onDragOver}
         onDrop={onDrop}
       >

@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useDialogs, type DialogState, type EntityRef } from "@/hooks/use-dialogs";
 import { BACKGROUNDS, type PageBackground } from "@/lib/editor/scene";
 import { cn } from "@/lib/utils";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { CollectionKind } from "@/types";
@@ -98,7 +99,7 @@ function EntityFormDialog({ dialog, onDone }: { dialog: FormDialog; onDone: () =
         ? dialog.collectionId
         : (existingCollection?.parentId ?? existingProject?.collectionId)) ?? NONE,
   );
-  const [background, setBackground] = useState<PageBackground>("ruled");
+  const [background, setBackground] = useState<PageBackground>(() => useSettingsStore.getState().editor.background);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

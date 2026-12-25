@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Larger targets for pens and fingers (Settings → Mouse & stylus). */
+@custom-variant roomy (&:is([data-controls="large"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -58,8 +60,12 @@
  * Warm paper neutrals, one fountain-pen ink accent. The desk is the canvas
  * surface behind A4 sheets; paper is always white(ish) even in dark mode,
  * because it is a physical sheet, not UI chrome.
+ *
+ * The attribute selectors let theme previews in Settings render the default
+ * palette while another one is active.
  */
-:root {
+:root,
+[data-palette="paper"] {
   --background: oklch(0.975 0.006 85);
   --foreground: oklch(0.22 0.012 60);
   --card: oklch(0.995 0.003 85);
@@ -102,7 +108,8 @@
   --selection: oklch(0.55 0.15 262);
 }
 
-.dark {
+.dark,
+.dark [data-palette="paper"] {
   --background: oklch(0.2 0.008 70);
   --foreground: oklch(0.93 0.008 85);
   --card: oklch(0.235 0.008 70);
@@ -142,6 +149,211 @@
   --selection: oklch(0.65 0.14 262);
 }
 
+/*
+ * Themes. Each one is a desk material and an ink: a neutral hue (--tone-h)
+ * with a chroma multiplier (--tone), an ink (--ink-*) and a desk. Lightness
+ * stays on the same scale as the default palette, so contrast does too.
+ */
+[data-palette="graphite"] {
+  --tone-h: 255; --tone: 0.55;
+  --ink-l: 0.36; --ink-l-dark: 0.84; --ink-c: 0.025; --ink-h: 255;
+  --desk-l: 0.9; --desk-c: 0.006;
+}
+[data-palette="mat"] {
+  --tone-h: 155; --tone: 1.7;
+  --ink-l: 0.44; --ink-l-dark: 0.76; --ink-c: 0.095; --ink-h: 155;
+  --desk-l: 0.875; --desk-c: 0.04;
+}
+[data-palette="blueprint"] {
+  --tone-h: 248; --tone: 2;
+  --ink-l: 0.45; --ink-l-dark: 0.76; --ink-c: 0.12; --ink-h: 248;
+  --desk-l: 0.88; --desk-c: 0.035;
+}
+[data-palette="kraft"] {
+  --tone-h: 70; --tone: 2.7;
+  --ink-l: 0.46; --ink-l-dark: 0.75; --ink-c: 0.115; --ink-h: 40;
+  --desk-l: 0.87; --desk-c: 0.05;
+}
+[data-palette="eraser"] {
+  --tone-h: 5; --tone: 1.7;
+  --ink-l: 0.48; --ink-l-dark: 0.75; --ink-c: 0.15; --ink-h: 5;
+  --desk-l: 0.89; --desk-c: 0.032;
+}
+[data-palette="violet"] {
+  --tone-h: 300; --tone: 1.6;
+  --ink-l: 0.45; --ink-l-dark: 0.75; --ink-c: 0.15; --ink-h: 300;
+  --desk-l: 0.89; --desk-c: 0.028;
+}
+
+:is([data-palette="graphite"], [data-palette="mat"], [data-palette="blueprint"], [data-palette="kraft"], [data-palette="eraser"], [data-palette="violet"]) {
+  --background: oklch(0.975 calc(0.006 * var(--tone)) var(--tone-h));
+  --foreground: oklch(0.22 calc(0.012 * var(--tone)) var(--tone-h));
+  --card: oklch(0.995 calc(0.003 * var(--tone)) var(--tone-h));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(var(--ink-l) var(--ink-c) var(--ink-h));
+  --primary-foreground: oklch(0.985 0.004 var(--tone-h));
+  --secondary: oklch(0.945 calc(0.008 * var(--tone)) var(--tone-h));
+  --secondary-foreground: oklch(0.26 calc(0.012 * var(--tone)) var(--tone-h));
+  --muted: oklch(0.95 calc(0.007 * var(--tone)) var(--tone-h));
+  --muted-foreground: oklch(0.465 calc(0.014 * var(--tone)) var(--tone-h));
+  --accent: oklch(0.935 calc(0.012 * var(--tone)) var(--tone-h));
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.56 0.19 28);
+  --border: oklch(0.9 calc(0.01 * var(--tone)) var(--tone-h));
+  --input: oklch(0.88 calc(0.011 * var(--tone)) var(--tone-h));
+  --ring: oklch(0.6 calc(0.85 * var(--ink-c)) var(--ink-h));
+  --chart-1: var(--primary);
+  --sidebar: oklch(0.955 calc(0.009 * var(--tone)) var(--tone-h));
+  --sidebar-foreground: oklch(0.26 calc(0.012 * var(--tone)) var(--tone-h));
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.915 calc(0.013 * var(--tone)) var(--tone-h));
+  --sidebar-accent-foreground: oklch(0.2 calc(0.012 * var(--tone)) var(--tone-h));
+  --sidebar-border: oklch(0.895 calc(0.011 * var(--tone)) var(--tone-h));
+  --sidebar-ring: var(--ring);
+  --desk: oklch(var(--desk-l) var(--desk-c) var(--tone-h));
+  --desk-dot: oklch(calc(var(--desk-l) - 0.09) calc(var(--desk-c) * 1.2) var(--tone-h));
+  --paper: oklch(0.995 0.002 90);
+  --selection: oklch(0.55 calc(1.1 * var(--ink-c)) var(--ink-h));
+}
+
+.dark:is([data-palette="graphite"], [data-palette="mat"], [data-palette="blueprint"], [data-palette="kraft"], [data-palette="eraser"], [data-palette="violet"]),
+.dark :is([data-palette="graphite"], [data-palette="mat"], [data-palette="blueprint"], [data-palette="kraft"], [data-palette="eraser"], [data-palette="violet"]) {
+  --background: oklch(0.2 calc(0.008 * var(--tone)) var(--tone-h));
+  --foreground: oklch(0.93 calc(0.006 * var(--tone)) var(--tone-h));
+  --card: oklch(0.235 calc(0.008 * var(--tone)) var(--tone-h));
+  --popover: oklch(0.245 calc(0.009 * var(--tone)) var(--tone-h));
+  --primary: oklch(var(--ink-l-dark) calc(0.85 * var(--ink-c)) var(--ink-h));
+  --primary-foreground: oklch(0.18 0.01 var(--ink-h));
+  --secondary: oklch(0.27 calc(0.009 * var(--tone)) var(--tone-h));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.265 calc(0.008 * var(--tone)) var(--tone-h));
+  --muted-foreground: oklch(0.7 calc(0.01 * var(--tone)) var(--tone-h));
+  --accent: oklch(0.29 calc(0.01 * var(--tone)) var(--tone-h));
+  --destructive: oklch(0.68 0.17 25);
+  --border: oklch(1 0.01 var(--tone-h) / 9%);
+  --input: oklch(1 0.01 var(--tone-h) / 14%);
+  --ring: oklch(0.65 calc(0.8 * var(--ink-c)) var(--ink-h));
+  --sidebar: oklch(0.18 calc(0.008 * var(--tone)) var(--tone-h));
+  --sidebar-foreground: oklch(0.9 calc(0.006 * var(--tone)) var(--tone-h));
+  --sidebar-accent: oklch(0.26 calc(0.01 * var(--tone)) var(--tone-h));
+  --sidebar-accent-foreground: oklch(0.95 calc(0.006 * var(--tone)) var(--tone-h));
+  --sidebar-border: oklch(1 0.01 var(--tone-h) / 8%);
+  --desk: oklch(0.165 calc(0.55 * var(--desk-c)) var(--tone-h));
+  --desk-dot: oklch(0.26 calc(0.6 * var(--desk-c)) var(--tone-h));
+  --paper: oklch(0.985 0.003 90);
+  --selection: oklch(0.63 var(--ink-c) var(--ink-h));
+}
+
+/* High contrast: solid black and white, visible borders, a strong blue. */
+[data-palette="contrast"] {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0 0 0);
+  --primary: oklch(0.36 0.17 262);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.32 0 0);
+  --accent: oklch(0.9 0 0);
+  --accent-foreground: oklch(0 0 0);
+  --destructive: oklch(0.45 0.19 28);
+  --border: oklch(0.55 0 0);
+  --input: oklch(0.45 0 0);
+  --ring: oklch(0.45 0.2 262);
+  --chart-1: var(--primary);
+  --sidebar: oklch(0.97 0 0);
+  --sidebar-foreground: oklch(0 0 0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.86 0 0);
+  --sidebar-accent-foreground: oklch(0 0 0);
+  --sidebar-border: oklch(0.55 0 0);
+  --sidebar-ring: var(--ring);
+  --desk: oklch(0.88 0 0);
+  --desk-dot: oklch(0.7 0 0);
+  --paper: oklch(1 0 0);
+  --selection: oklch(0.45 0.2 262);
+}
+.dark[data-palette="contrast"],
+.dark [data-palette="contrast"] {
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
+  --card: oklch(0.14 0 0);
+  --card-foreground: oklch(1 0 0);
+  --popover: oklch(0.14 0 0);
+  --popover-foreground: oklch(1 0 0);
+  --primary: oklch(0.82 0.1 262);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.24 0 0);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.86 0 0);
+  --accent: oklch(0.3 0 0);
+  --accent-foreground: oklch(1 0 0);
+  --destructive: oklch(0.75 0.17 25);
+  --border: oklch(0.6 0 0);
+  --input: oklch(0.7 0 0);
+  --ring: oklch(0.82 0.1 262);
+  --sidebar: oklch(0 0 0);
+  --sidebar-foreground: oklch(1 0 0);
+  --sidebar-primary-foreground: oklch(0 0 0);
+  --sidebar-accent: oklch(0.32 0 0);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(0.6 0 0);
+  --desk: oklch(0.12 0 0);
+  --desk-dot: oklch(0.36 0 0);
+  --paper: oklch(1 0 0);
+  --selection: oklch(0.6 0.2 262);
+}
+
+/* Accent: swaps only the ink of whichever theme is active. */
+[data-accent="blue"] { --ink-c: 0.13; --ink-h: 262; }
+[data-accent="teal"] { --ink-c: 0.078; --ink-h: 200; }
+[data-accent="green"] { --ink-c: 0.1; --ink-h: 150; }
+[data-accent="rust"] { --ink-c: 0.12; --ink-h: 40; }
+[data-accent="rose"] { --ink-c: 0.15; --ink-h: 8; }
+[data-accent="violet"] { --ink-c: 0.15; --ink-h: 300; }
+:root[data-accent] {
+  --primary: oklch(0.45 var(--ink-c) var(--ink-h));
+  --ring: oklch(0.6 calc(0.85 * var(--ink-c)) var(--ink-h));
+  --chart-1: var(--primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-ring: var(--ring);
+  --selection: oklch(0.55 calc(1.1 * var(--ink-c)) var(--ink-h));
+}
+.dark:root[data-accent] {
+  --primary: oklch(0.75 calc(0.85 * var(--ink-c)) var(--ink-h));
+  --primary-foreground: oklch(0.18 0.01 var(--ink-h));
+  --ring: oklch(0.65 calc(0.8 * var(--ink-c)) var(--ink-h));
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --selection: oklch(0.63 var(--ink-c) var(--ink-h));
+}
+
+/* On-screen tint of the sheets. Print and export render their own white paper. */
+:root[data-sheet="cream"] { --paper: oklch(0.965 0.024 88); }
+:root[data-sheet="dim"] { --paper: oklch(0.9 0.006 88); }
+
+:root[data-corners="sharp"] { --radius: 0.125rem; }
+:root[data-corners="round"] { --radius: 0.875rem; }
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -155,7 +367,7 @@
 }
 @layer base {
   ::selection {
-    background: oklch(0.6 0.13 262 / 0.25);
+    background: color-mix(in oklch, var(--selection) 25%, transparent);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -169,11 +381,35 @@
   background-image: radial-gradient(var(--desk-dot) 1px, transparent 1px);
   background-size: 22px 22px;
 }
+:root[data-desk="grid"] .desk-surface:not([data-desk]),
+.desk-surface[data-desk="grid"] {
+  background-image:
+    linear-gradient(var(--desk-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--desk-line) 1px, transparent 1px);
+  --desk-line: color-mix(in oklch, var(--desk-dot) 55%, transparent);
+}
+:root[data-desk="plain"] .desk-surface:not([data-desk]),
+.desk-surface[data-desk="plain"] {
+  background-image: none;
+}
 
 .font-display {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.01em;
+}
+/* Heading style. Caveat runs small and light for its size, Hanken runs wide. */
+:root[data-headings="handwritten"] .font-display:not([data-headings]),
+.font-display[data-headings="handwritten"] {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-headings="plain"] .font-display:not([data-headings]),
+.font-display[data-headings="plain"] {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 /* Rich text rendered on paper (both editing and static). */

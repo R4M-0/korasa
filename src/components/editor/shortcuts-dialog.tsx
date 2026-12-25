@@ -33,6 +33,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
       ["Nudge", "Arrow keys (Shift ×10)"],
       ["Duplicate while dragging", "Alt + drag"],
       ["Constrain / snap", "Shift"],
+      ["Straight pen stroke", "Shift while drawing"],
       ["Exit tool / clear selection", "Esc"],
     ],
   },
@@ -45,6 +46,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
       ["Previous / next page", "Page Up / Page Down"],
       ["Toggle sidebar", kbd("Mod+\\")],
       ["Command menu", kbd("Mod+K")],
+      ["Settings", kbd("Mod+,")],
     ],
   },
 ];

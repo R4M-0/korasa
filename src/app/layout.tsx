@@ -7,6 +7,7 @@ import {
   Source_Serif_4,
 } from "next/font/google";
 import { Providers } from "@/components/providers/providers";
+import { SETTINGS_SCRIPT } from "@/lib/settings";
 import "./globals.css";
 
 const sans = Hanken_Grotesk({ variable: "--font-sans", subsets: ["latin"] });
@@ -32,6 +33,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${sans.variable} ${display.variable} ${serif.variable} ${hand.variable} ${mono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Saved look, applied before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: SETTINGS_SCRIPT }} />
+      </head>
       <body className="h-full overflow-hidden">
         <Providers>{children}</Providers>
       </body>

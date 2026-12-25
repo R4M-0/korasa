@@ -10,7 +10,7 @@ export function isTypingTarget(target: EventTarget | null) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
 
-/** App-wide shortcuts: Mod+K (palette, works anywhere) and Mod+\ (sidebar). */
+/** App-wide shortcuts: Mod+K (palette) and Mod+, (settings) work anywhere, Mod+\ (sidebar) outside text. */
 export function useGlobalShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -21,6 +21,11 @@ export function useGlobalShortcuts() {
         e.preventDefault();
         const s = useUiStore.getState();
         s.setCommandOpen(!s.commandOpen);
+      } else if (key === "," && !e.shiftKey) {
+        e.preventDefault();
+        const s = useUiStore.getState();
+        if (s.settingsOpen) s.closeSettings();
+        else s.openSettings();
       } else if (e.key === "\\" && !isTypingTarget(e.target)) {
         e.preventDefault();
         useUiStore.getState().toggleSidebar();

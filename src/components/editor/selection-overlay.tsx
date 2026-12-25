@@ -5,6 +5,7 @@ import { absolutePoints, isLinear, objectBounds } from "@/lib/editor/geometry";
 import { selectionBounds } from "@/lib/editor/objects";
 import type { SceneObject } from "@/lib/editor/scene";
 import { useEditorStore } from "@/stores/editor-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
 export type HandleKind = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "rotate" | "start" | "end";
 
@@ -18,6 +19,9 @@ const HANDLE_CURSORS: Record<string, string> = {
   e: "ew-resize",
   w: "ew-resize",
 };
+
+/** On-screen handle size; larger when the stylus setup asks for it. */
+const useHandleSize = () => useSettingsStore((s) => (s.device === "stylus" && s.stylus.largeControls ? 15 : 9));
 
 /** Rotate a resize cursor to match the object's rotation (in 45° steps). */
 function cursorFor(handle: string, rotation: number) {
@@ -41,7 +45,7 @@ function Handles({
   kinds: HandleKind[];
   pageId: string;
 }) {
-  const s = 9 / zoom;
+  const s = useHandleSize() / zoom;
   const pos: Record<string, [number, number]> = {
     nw: [0, 0],
     n: [0.5, 0],
@@ -112,7 +116,7 @@ function Handles({
 
 function LinearHandles({ o, zoom, pageId }: { o: SceneObject & { type: "line" | "arrow" }; zoom: number; pageId: string }) {
   const pts = absolutePoints(o);
-  const s = 11 / zoom;
+  const s = (useHandleSize() + 2) / zoom;
   const ends: [HandleKind, (typeof pts)[number], boolean][] = [
     ["start", pts[0], !!o.startBinding],
     ["end", pts[pts.length - 1], !!o.endBinding],

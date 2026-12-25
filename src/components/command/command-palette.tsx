@@ -11,7 +11,10 @@ import {
   Home,
   Loader2,
   Moon,
+  Mouse,
   PanelLeft,
+  PenLine,
+  Settings,
   Star,
   Sun,
   Trash2,
@@ -33,6 +36,7 @@ import {
 import { useDialogs } from "@/hooks/use-dialogs";
 import { api } from "@/lib/api/client";
 import { relativeTime } from "@/lib/format";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWorkspaceStore } from "@/stores/workspace-store";
 import type { SearchResultDTO } from "@/types";
@@ -69,6 +73,7 @@ function PaletteBody({ close }: { close: () => void }) {
   const openDialog = useDialogs((s) => s.open);
   const requestImport = useDialogs((s) => s.requestImport);
   const projects = useWorkspaceStore((s) => s.projects);
+  const stylus = useSettingsStore((s) => s.device === "stylus");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResultDTO[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -148,6 +153,23 @@ function PaletteBody({ close }: { close: () => void }) {
       keywords: "theme dark light appearance",
       icon: resolvedTheme === "dark" ? <Sun /> : <Moon />,
       run: () => run(() => setTheme(resolvedTheme === "dark" ? "light" : "dark")),
+    },
+    {
+      id: "settings",
+      group: "Preferences",
+      label: "Open settings",
+      keywords: "preferences options customise customize theme palette accent font toolbar",
+      icon: <Settings />,
+      shortcut: ",",
+      run: () => run(() => useUiStore.getState().openSettings()),
+    },
+    {
+      id: "device",
+      group: "Preferences",
+      label: stylus ? "Switch to mouse" : "Switch to stylus",
+      keywords: "input device mouse stylus pen tablet touch",
+      icon: stylus ? <Mouse /> : <PenLine />,
+      run: () => run(() => useSettingsStore.getState().setDevice(stylus ? "mouse" : "stylus")),
     },
     {
       id: "sidebar",
