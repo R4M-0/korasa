@@ -381,7 +381,10 @@ export async function flushSaves(): Promise<boolean> {
 
 // The desktop shell calls this before closing a window so pending edits land.
 if (typeof window !== "undefined") {
-  (window as unknown as { __korasaFlush?: () => Promise<boolean> }).__korasaFlush = flushSaves;
+  (window as unknown as { __korasaFlush?: () => Promise<boolean> }).__korasaFlush = () => {
+    editor.stopEditing(); // hands over text that is still being typed
+    return flushSaves();
+  };
 }
 
 /** Best-effort synchronous persistence for tab close: local drafts + keepalive requests. */
@@ -822,8 +825,14 @@ export const editor = {
     editor.startEditing(obj.id, kind, before);
   },
   stopEditing(removeEmpty = true) {
-    const ed = get().editing;
+    const { editing: ed, textEditor } = get();
     if (!ed) return;
+    // Typing reaches the page after a short pause, so take the latest text now:
+    // otherwise a quickly written note would still look empty and be removed.
+    if (editStart && textEditor && !textEditor.isDestroyed) {
+      const html = textEditor.getHTML();
+      editor.updateObjects(editStart.pageId, [ed.id], (o) => (o.type === "text" && o.html !== html ? { ...o, html } : o), false);
+    }
     const start = editStart;
     editStart = null;
     if (start) {
