@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // The dev badge sits over the sidebar footer; build errors still surface as overlays.
   devIndicators: false,
   partialPrefetching: true,
+  // `next dev` tells coding agents (via AGENTS.md) about security releases only.
+  experimental: { agentUpgrade: "security" },
   output: desktop ? "standalone" : undefined,
   // Never trace local user data or build artefacts into the server bundle.
   outputFileTracingExcludes: {
