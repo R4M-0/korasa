@@ -77,6 +77,11 @@ export interface Settings {
     penColor: string;
     penWidth: number;
   };
+  /** Desktop app only. */
+  updates: {
+    /** Look for a new version when Korasa opens. */
+    check: boolean;
+  };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -111,6 +116,7 @@ export const DEFAULT_SETTINGS: Settings = {
     penColor: "#1f1d1a",
     penWidth: 3,
   },
+  updates: { check: true },
 };
 
 /** Rebuild settings from untrusted storage, falling back field by field. */
@@ -125,6 +131,7 @@ export function parseSettings(input: unknown): Settings {
   const stylus = group(raw.stylus);
   const look = group(raw.appearance);
   const ed = group(raw.editor);
+  const updates = group(raw.updates);
   return {
     device: oneOf(raw.device, INPUT_DEVICES, d.device),
     deviceChosen: bool(raw.deviceChosen, d.deviceChosen),
@@ -161,6 +168,7 @@ export function parseSettings(input: unknown): Settings {
       penColor: typeof ed.penColor === "string" && /^#[0-9a-f]{6}$/i.test(ed.penColor) ? ed.penColor : d.editor.penColor,
       penWidth: oneOf(ed.penWidth, PEN_WIDTHS as readonly number[], d.editor.penWidth),
     },
+    updates: { check: bool(updates.check, d.updates.check) },
   };
 }
 

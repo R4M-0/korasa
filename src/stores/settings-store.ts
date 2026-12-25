@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_SETTINGS, parseSettings, SETTINGS_KEY, type InputDevice, type Settings } from "@/lib/settings";
 
-type Section = "mouse" | "stylus" | "appearance" | "editor";
+type Section = "mouse" | "stylus" | "appearance" | "editor" | "updates";
 
 interface SettingsState extends Settings {
   /** Choose between mouse and stylus; each keeps its own options. */
@@ -34,6 +34,6 @@ export const useSettingsStore = create<SettingsState>()(
 
 /** The plain settings, without the store's actions. */
 export function settingsOf(s: Settings): Settings {
-  const { device, deviceChosen, mouse, stylus, appearance, editor } = s;
-  return { device, deviceChosen, mouse, stylus, appearance, editor };
+  const { device, deviceChosen, mouse, stylus, appearance, editor, updates } = s;
+  return { device, deviceChosen, mouse, stylus, appearance, editor, updates };
 }

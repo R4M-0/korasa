@@ -1,6 +1,7 @@
 "use client";
 
 import { api } from "@/lib/api/client";
+import { desktopBridge } from "@/lib/desktop";
 import { ensureExtension, fileStem, triggerDownload, type ExportablePage } from "@/lib/export/files";
 import { PageRasterizer, renderPageToCanvas } from "@/lib/export/raster";
 
@@ -10,18 +11,7 @@ export { fileStem } from "@/lib/export/files";
 /** A4 in millimetres. */
 const A4 = { w: 210, h: 297 };
 
-interface DesktopBridge {
-  exportPdf(printPath: string, filename: string): Promise<{ saved?: string; canceled?: boolean; error?: string }>;
-}
-
-function desktopBridge(): DesktopBridge | undefined {
-  return typeof window === "undefined" ? undefined : (window as unknown as { korasaDesktop?: DesktopBridge }).korasaDesktop;
-}
-
-/** True inside the Korasa desktop app. */
-export function isDesktop() {
-  return desktopBridge() !== undefined;
-}
+export { isDesktop } from "@/lib/desktop";
 
 export type PdfExportResult = { status: "saved"; path: string } | { status: "canceled" } | { status: "opened" };
 

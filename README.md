@@ -108,6 +108,8 @@ Eight themes in light and dark, accent colours, paper tints, toolbar position an
 
 Korasa runs entirely on your machine. There's **no account, no server to trust and no telemetry** — it works offline, always.
 
+The desktop app asks GitHub for the latest version number when it opens, so it can tell you about updates. Nothing about you or your notes is sent, and you can turn it off in **Settings → Updates**.
+
 | | Where your notes live |
 | --- | --- |
 | 🪟 Windows | `%APPDATA%\Korasa\data` |
@@ -179,6 +181,8 @@ git tag -a v0.2.0 -m "Korasa 0.2.0" && git push origin v0.2.0
 ```
 
 Try the installers from the draft, then publish it. The website's download buttons always point at the latest published release.
+
+Publishing is also what delivers the update: installed copies (0.2.0 and later) offer it the next time they open. Windows and the AppImage update themselves; macOS and `.deb` users are sent to the download page, because macOS only lets signed apps update themselves and a `.deb` needs the system's package manager. Keep the `latest*.yml` and `.blockmap` files on the release, since the updater reads them.
 
 ### 🌐 Website
 

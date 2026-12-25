@@ -55,6 +55,8 @@
     "@types/react-dom": "^19",
     "electron": "^42.11.18",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "node-abi": "^3.101.0",

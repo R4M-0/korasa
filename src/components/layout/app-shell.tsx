@@ -7,6 +7,7 @@ import { Sidebar, SidebarFallback } from "@/components/layout/sidebar";
 import { EntityDialogs } from "@/components/projects/entity-dialogs";
 import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { TourHost } from "@/components/tour/tour";
+import { UpdateNotice } from "@/components/updates/update-notice";
 import { useTourStore } from "@/stores/tour-store";
 import { useGlobalShortcuts } from "@/hooks/use-global-shortcuts";
 import { useWorkspaceStore } from "@/stores/workspace-store";
@@ -46,6 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <CommandPalette />
       <ImportProject />
       <TourHost />
+      <UpdateNotice />
     </div>
   );
 }

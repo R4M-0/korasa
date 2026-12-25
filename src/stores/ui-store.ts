@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type SettingsTab = "appearance" | "input" | "editor";
+export type SettingsTab = "appearance" | "input" | "editor" | "updates";
 
 /** Per-device UI preferences (persisted to localStorage). */
 interface UiState {

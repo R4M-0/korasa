@@ -1,14 +1,16 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { NotebookPen, Palette, PenLine, RotateCcw } from "lucide-react";
+import { Download, NotebookPen, Palette, PenLine, RotateCcw } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { EditorSettings } from "@/components/settings/editor-settings";
 import { InputSettings } from "@/components/settings/input-settings";
+import { UpdateSettings } from "@/components/settings/update-settings";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { isDesktop } from "@/lib/desktop";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { settingsOf, useSettingsStore } from "@/stores/settings-store";
 import { useUiStore, type SettingsTab } from "@/stores/ui-store";
@@ -18,6 +20,8 @@ const TABS: { id: SettingsTab; label: string; icon: typeof Palette; panel: () =>
   { id: "input", label: "Mouse & stylus", icon: PenLine, panel: () => <InputSettings /> },
   { id: "editor", label: "Editor", icon: NotebookPen, panel: () => <EditorSettings /> },
 ];
+/** Only the desktop app is installed, so only it has updates. */
+const DESKTOP_TABS: typeof TABS = [...TABS, { id: "updates", label: "Updates", icon: Download, panel: () => <UpdateSettings /> }];
 
 /** Mounted once in the shell. Changes apply immediately; there is nothing to save. */
 export function SettingsDialog() {
@@ -26,6 +30,8 @@ export function SettingsDialog() {
   const setTab = useUiStore((s) => s.openSettings);
   const close = useUiStore((s) => s.closeSettings);
   const { theme, setTheme } = useTheme();
+  // The dialog never renders on the server, so this can't cause a mismatch.
+  const tabs = isDesktop() ? DESKTOP_TABS : TABS;
 
   const reset = () => {
     const before = settingsOf(useSettingsStore.getState());
@@ -57,7 +63,7 @@ export function SettingsDialog() {
             <DialogTitle className="px-2 pt-1 pb-3 font-display text-2xl">Settings</DialogTitle>
             <DialogDescription className="sr-only">Changes apply immediately and are kept on this device.</DialogDescription>
             <Tabs.List className="flex gap-1 overflow-x-auto sm:flex-col sm:overflow-visible">
-              {TABS.map(({ id, label, icon: Icon }) => (
+              {tabs.map(({ id, label, icon: Icon }) => (
                 <Tabs.Tab
                   key={id}
                   value={id}
@@ -71,7 +77,7 @@ export function SettingsDialog() {
               <RotateCcw /> Reset to defaults
             </Button>
           </div>
-          {TABS.map(({ id, label, panel }) => (
+          {tabs.map(({ id, label, panel }) => (
             <Tabs.Panel key={id} value={id} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 pt-5 pb-8 outline-none [scrollbar-width:thin]">
               <h2 className="mb-5 pr-8 text-lg font-semibold">{label}</h2>
               {panel()}

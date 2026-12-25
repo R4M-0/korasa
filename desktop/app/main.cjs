@@ -1,13 +1,14 @@
 /*
  * Korasa desktop shell. Everything runs on this machine: a bundled Next.js
  * server listens on 127.0.0.1 only, and all data lives in the OS app-data
- * directory. No network services are contacted.
+ * directory. The only outside contact is the update check (see updates.cjs).
  */
 const { app, BrowserWindow, dialog, ipcMain, Menu, net, session, shell, utilityProcess } = require("electron");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const { registerUpdates } = require("./updates.cjs");
 
 const PREFERRED_PORT = 47823; // stable port keeps per-origin storage (UI prefs, drafts) across launches
 const HOST = "127.0.0.1";
@@ -105,6 +106,14 @@ function startServer(port, token) {
     });
     server.on("spawn", resolve);
   });
+}
+
+/** Stop the local server and wait for it, so its port and database are free. */
+function stopServer() {
+  if (!server) return Promise.resolve();
+  const stopped = new Promise((resolve) => server.once("exit", resolve));
+  server.kill();
+  return Promise.race([stopped, new Promise((r) => setTimeout(r, 5000))]);
 }
 
 function createWindow() {
@@ -218,6 +227,16 @@ ipcMain.handle("korasa:export-pdf", async (event, { printPath, filename } = {}) 
   } finally {
     renderer.destroy();
   }
+});
+
+registerUpdates({
+  isTrusted: (event) => Boolean(origin && event.senderFrame?.url.startsWith(origin)),
+  prepareToInstall: async () => {
+    await flushWindow(mainWindow);
+    flushedForQuit = true;
+    quitting = true;
+    await stopServer();
+  },
 });
 
 async function boot() {

@@ -127,6 +127,16 @@ for (const platform of platforms) {
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), "korasa-app-"));
 try {
   fs.cpSync(path.join(root, "desktop", "app"), stage, { recursive: true });
+  // The staged app has no node_modules, so its one dependency becomes one file.
+  require("esbuild").buildSync({
+    entryPoints: [require.resolve("electron-updater")],
+    outfile: path.join(stage, "electron-updater.cjs"),
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: "node22",
+    external: ["electron"],
+  });
   const ebArgs = ["--projectDir", stage, "--config", path.join(root, "desktop", "electron-builder.config.cjs")];
   if (platforms.includes("linux")) ebArgs.push("--linux");
   if (platforms.includes("win32")) ebArgs.push("--win");
