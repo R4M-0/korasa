@@ -30,6 +30,24 @@ Write, sketch, diagram and paste screenshots on real A4 pages — and keep every
 
 <br />
 
+## 🆕 What's new in 0.2
+
+- **Mouse or stylus?** Tell Korasa what you write with and it tunes the canvas to match. New users are asked in the welcome tour; everyone can switch in Settings. Mouse lines are steadied. Stylus mode adds pressure curves, palm rejection, erasing with the pen's button, finger panning and larger controls.
+- **Eight themes**, each in light and dark, plus accent colours, paper tints and desk patterns.
+- **Your defaults**: choose where the toolbar sits and which paper, font and pen you start with.
+- **Updates come to you.** Korasa tells you when a new version is out, and installs it for you on Windows and the Linux AppImage.
+- **Fixed**: text typed just before clicking away or closing the window is now saved.
+
+Everything is in **Settings** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>,</kbd>).
+
+<div align="center">
+<img src="landing/assets/themes.webp" alt="The eight Korasa themes, each shown half in light and half in dark mode" width="900" />
+<br /><br />
+<img src="landing/assets/stylus.webp" alt="Handwritten physics notes in stylus mode, with larger tools" width="440" />
+&nbsp;
+<img src="landing/assets/settings.webp" alt="The Settings window, open on Appearance" width="440" />
+</div>
+
 ## ✨ Features
 
 <table>
@@ -57,7 +75,7 @@ Rectangles, ellipses, diamonds, lines and arrows. Connect two shapes and the arr
 <td valign="top">
 
 ### 🖊️ Ink & highlighter
-Tell Korasa whether you use a mouse or a stylus. Mouse lines are steadied; stylus mode adds pressure, palm rejection, pen buttons, finger panning and larger controls.
+A freehand pen, a highlighter and an eraser, tuned for a mouse or a stylus. Hold <kbd>Shift</kbd> for a straight stroke.
 
 </td>
 <td valign="top">
@@ -91,8 +109,25 @@ Courses, nested folders and projects, with drag-and-drop, favourites, recents an
 ### 💾 Never lose work
 Autosaves as you type, recovers unsaved edits after a crash, and full undo/redo.
 
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🖱️ Mouse or stylus
+Steadier lines and optional wheel zoom for a mouse. Pressure, palm rejection, pen buttons and larger controls for a stylus.
+
+</td>
+<td valign="top">
+
 ### 🎨 Make it yours
 Eight themes in light and dark, accent colours, paper tints, toolbar position and default paper, font and pen.
+
+</td>
+<td valign="top">
+
+### 🔔 Easy updates
+Korasa tells you when there's a new version. Your notes and settings stay as they are.
 
 </td>
 </tr>
@@ -132,6 +167,12 @@ Get the latest version from **[korasa.vercel.app](https://korasa.vercel.app/#dow
 > The builds aren't code-signed yet. On **Windows**, choose *More info → Run anyway*. On **macOS**, open *System Settings → Privacy & Security* and click *Open Anyway* on first launch. On **Linux**, `chmod +x` the AppImage, or install the `.deb` with `sudo apt install ./Korasa-linux-amd64.deb`.
 
 The first launch opens an empty workspace with a short, skippable tour. Replay it any time from the workspace menu.
+
+### Updating
+
+**From 0.1**: download the new version once and install it over the old one. Your notes stay where they are.
+
+**From 0.2 on**, Korasa offers new versions itself. On Windows and the Linux AppImage, click *Update* and it installs when you restart or close the app. On macOS and with the `.deb`, the notice takes you to the download page.
 
 ## ⌨️ Shortcuts
 
@@ -194,7 +235,7 @@ Publishing is also what delivers the update: installed copies (0.2.0 and later) 
 flowchart LR
   subgraph Desktop["Electron shell"]
     W["App window<br/>(sandboxed)"]
-    M["Main process<br/>PDF export · file dialogs"]
+    M["Main process<br/>PDF export · file dialogs · updates"]
   end
   subgraph Server["Bundled Next.js server · 127.0.0.1 only"]
     UI["App Router UI<br/>React 19 · Tiptap · Zustand"]
@@ -241,7 +282,7 @@ Edits mark pages dirty and save after a 700 ms debounce. Each page tracks a loca
 
 <br />
 
-Electron starts the bundled Next.js server (standalone output) in a utility process on `127.0.0.1`, guarded by a secret generated at each launch so other local programs and web pages can't reach it. SQL migrations run at startup against the database in the OS app-data folder. Pages run sandboxed with no Node access; a preload bridge exposes a single action — saving a PDF, which the main process renders with Electron's PDF engine. Build details are in `scripts/build-desktop.mjs` and `desktop/`.
+Electron starts the bundled Next.js server (standalone output) in a utility process on `127.0.0.1`, guarded by a secret generated at each launch so other local programs and web pages can't reach it. SQL migrations run at startup against the database in the OS app-data folder. Pages run sandboxed with no Node access; a preload bridge exposes only two things: saving a PDF, which the main process renders with Electron's PDF engine, and checking for and installing updates (`desktop/app/updates.cjs`). Build details are in `scripts/build-desktop.mjs` and `desktop/`.
 
 </details>
 
@@ -256,12 +297,14 @@ src/
 ├─ app/print/              A4 print route used for PDF export
 ├─ app/api/                route handlers
 ├─ components/editor/      canvas, pages, selection, text editing, toolbars, panels
+├─ components/settings/    settings dialog and the mouse/stylus picker
+├─ components/updates/     new-version notice
 ├─ components/tour/        first-run intro tours
 ├─ components/layout/      sidebar, command palette, dialogs
 ├─ lib/editor/             scene format, geometry, objects, clipboard, images
 ├─ lib/db/                 Prisma client, repository, attachments
 ├─ lib/export/             PDF, PNG and project-file export
-└─ stores/                 Zustand stores: workspace, editor, UI, tours
+└─ stores/                 Zustand stores: workspace, editor, settings, updates, UI, tours
 desktop/                   Electron main process, preload and packaging config
 landing/                   website (static, deployed to korasa.vercel.app)
 prisma/                    schema and migrations
